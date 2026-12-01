@@ -16,6 +16,14 @@ const limitarLogin = rateLimit({
   message: { erro: { codigo: 'MUITAS_TENTATIVAS', mensagem: 'Muitas tentativas. Tente novamente em alguns minutos.' } },
 });
 
+const limitarCadastro = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { erro: { codigo: 'MUITAS_TENTATIVAS', mensagem: 'Muitos cadastros deste IP. Aguarde alguns minutos.' } },
+});
+
 const cadastroSchema = z.object({
   nome: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().email().max(254),
@@ -24,7 +32,7 @@ const cadastroSchema = z.object({
 });
 
 // POST /api/v1/auth/register — cria sempre um DOADOR (RF01)
-authRouter.post('/register', async (req, res) => {
+authRouter.post('/register', limitarCadastro, async (req, res) => {
   const dados = cadastroSchema.parse(req.body);
   const existente = await query('SELECT 1 FROM usuario WHERE email = $1', [dados.email]);
   if (existente.rowCount) throw new HttpError(409, 'EMAIL_EXISTENTE', 'Este e-mail já está cadastrado.');
@@ -50,7 +58,6 @@ authRouter.post('/login', limitarLogin, async (req, res) => {
   const { rows } = await query('SELECT id, nome, email, perfil, senha_hash FROM usuario WHERE email = $1', [dados.email]);
   const usuario = rows[0];
   const ok = usuario && (await bcrypt.compare(dados.senha, usuario.senha_hash));
-  // Mensagem genérica de propósito: não revela se o e-mail existe.
   if (!ok) throw new HttpError(401, 'CREDENCIAIS_INVALIDAS', 'E-mail ou senha inválidos.');
 
   const token = gerarToken({ id: usuario.id, perfil: usuario.perfil });

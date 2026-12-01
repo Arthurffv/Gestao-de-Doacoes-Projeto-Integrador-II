@@ -42,3 +42,27 @@ export type TipoParceiro = 'LABORATORIO_UFOP' | 'POSTO_DESCARTE' | 'ASSISTENCIA_
 export interface Parceiro { id: number; nome: string; tipo: TipoParceiro; contato: string | null }
 
 export interface Pagina<T> { data: T[]; page: number; pageSize: number; total: number }
+
+export interface ItemInventario {
+  id: number;
+  campanhaNome: string;
+  categoria: Categoria;
+  descricao: string;
+  quantidade: number;
+  estadoConservacao: EstadoConservacao;
+  dataValidade: string | null;
+  status: StatusItem;
+  parceiroNome: string | null;
+  criadoEm: string;
+  avaliadoEm: string | null;
+}
+
+export interface RelatorioInventario {
+  geradoEm: string;
+  resumo: {
+    totalRegistros: number;
+    totalUnidades: number;
+    porCategoria: Record<string, { registros: number; unidades: number }>;
+  };
+  itens: ItemInventario[];
+}
